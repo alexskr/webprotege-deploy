@@ -236,9 +236,9 @@ The host nginx must:
 
 - Forward `Host` unchanged: `proxy_set_header Host $host;`
 - Tell the stack it terminated TLS: `proxy_set_header X-Forwarded-Proto https;`
-- Pass websocket upgrade headers for the `/wsapps` location:
-  `proxy_set_header Upgrade $http_upgrade;` and
-  `proxy_set_header Connection "upgrade";` with `proxy_http_version 1.1;`
+- Not buffer `/data/projects/<id>/events`, the long-lived stream of project
+  events, or other users' changes arrive late: `proxy_buffering off;` with a
+  long `proxy_read_timeout`.
 - Allow large uploads: `client_max_body_size 300m;` (or higher) to match
   WebProtege's `spring.servlet.multipart.max-file-size`.
 - `proxy_pass http://127.0.0.1:8080;` (or whichever
@@ -279,6 +279,10 @@ in `docker-compose.prod.yml`.  Older Compose: replace `!reset []` with
   bound, so the inbox is unreachable.  Password reset and email
   verification flows therefore have no effect from a user's perspective.
   Tracked as a follow-up; must be addressed before promoting to prod.
+- **New users cannot finish signing up.**  Since Keycloak image 2.0.4 the
+  realm requires email verification, and that email is never delivered
+  (see above).  Configure an SMTP relay, or turn off *Verify email* in the
+  Keycloak admin console (webprotege realm, Realm settings > Login).
 
 ### Before promoting from staging to prod
 
