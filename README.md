@@ -273,12 +273,13 @@ in `docker-compose.prod.yml`.  Older Compose: replace `!reset []` with
 
 ### Known limitations in staging
 
-- **Outbound email does not work.**  Keycloak is wired to send mail to
+- **Outbound email does not work until you configure it** (see
+  [SMTP Configuration](#smtp-configuration)).  Keycloak is wired to send mail to
   the bundled mailpit container, which catches messages in a volatile
   in-memory inbox.  In the prod overlay, mailpit's host ports are not
   bound, so the inbox is unreachable.  Password reset and email
   verification flows therefore have no effect from a user's perspective.
-  Tracked as a follow-up; must be addressed before promoting to prod.
+  Must be addressed before promoting to prod.
 - **New users cannot finish signing up.**  Since Keycloak image 2.0.4 the
   realm requires email verification, and that email is never delivered
   (see above).  Configure an SMTP relay, or turn off *Verify email* in the
@@ -366,5 +367,10 @@ under `smtpServer`.
 **Staging / production:** the prod overlay does not bind mailpit's host
 ports, so the inbox is unreachable.  Outgoing email goes into a volatile
 fake inbox — password reset and email verification flows have no effect
-from a user's perspective.  Real SMTP relay integration is a follow-up
-item; see [Before promoting from staging to prod](#before-promoting-from-staging-to-prod).
+from a user's perspective.  To send real email, configure both senders:
+
+- Backend (invitations, notifications): set `SMTP_HOST`, `SMTP_PORT` and
+  `SMTP_FROM` in the env file.
+- Keycloak (email verification, password reset): in the admin console, open
+  the webprotege realm, Realm settings > Email, and use *Test connection*
+  before relying on *Verify email*.
